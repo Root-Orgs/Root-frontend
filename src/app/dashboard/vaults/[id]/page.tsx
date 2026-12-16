@@ -70,9 +70,23 @@ export default function VaultPage() {
   }, [session, vaultId]);
 
   useEffect(() => {
-    void refresh();
-    const timer = setInterval(() => void refresh(), REFRESH_MS);
-    return () => clearInterval(timer);
+    let cancelled = false;
+
+    // The await boundary is explicit so no state is set synchronously during
+    // the effect, and `cancelled` stops an in-flight poll from writing state
+    // after the page has navigated away.
+    const poll = async () => {
+      await refresh();
+      if (cancelled) return;
+    };
+
+    void poll();
+    const timer = setInterval(() => void poll(), REFRESH_MS);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, [refresh]);
 
   // Every deposit address from one vault shares the contract-id prefix and

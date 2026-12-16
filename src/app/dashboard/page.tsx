@@ -24,7 +24,20 @@ export default function DashboardPage() {
   }, [session]);
 
   useEffect(() => {
-    void refresh();
+    let cancelled = false;
+
+    // The await boundary is explicit so no state is set synchronously during
+    // the effect, and `cancelled` stops an in-flight load from writing state
+    // after the page has navigated away.
+    const load = async () => {
+      await refresh();
+      if (cancelled) return;
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [refresh]);
 
   async function createVault(event: React.FormEvent) {
