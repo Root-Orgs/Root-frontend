@@ -1,19 +1,25 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { readSession } from "@/lib/session";
+import { Navbar } from "@/components/landing/Navbar";
+import { Hero } from "@/components/landing/Hero";
+import {
+  CallToAction,
+  Developers,
+  Features,
+  Footer,
+  HowItWorks,
+} from "@/components/landing/Sections";
 
 export default function Home() {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace(readSession() ? "/dashboard" : "/login");
-  }, [router]);
-
   return (
-    <main className="grid min-h-screen place-items-center">
-      <p className="text-sm text-muted">Loading…</p>
-    </main>
+    <>
+      <Navbar />
+      <main>
+        <Hero />
+        <HowItWorks />
+        <Features />
+        <Developers />
+        <CallToAction />
+      </main>
+      <Footer />
+    </>
   );
 }

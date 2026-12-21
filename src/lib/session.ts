@@ -78,6 +78,24 @@ export function readSession(): Session | null {
 }
 
 /**
+ * Read the session without redirecting.
+ *
+ * For public pages such as the landing navbar, which only need to know
+ * whether to say "Dashboard" or "Get started". Goes through the same external
+ * store as `useSession`, so no state is set inside an effect.
+ */
+export function useSessionValue(): { session: Session | null; hydrated: boolean } {
+  const session = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+
+  return { session, hydrated };
+}
+
+/**
  * Session for a protected page.
  *
  * `loading` stays true until the client has subscribed, so a page never
