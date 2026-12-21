@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSessionValue } from "@/lib/session";
+import { RootMark } from "@/components/RootLogo";
 
 const LINKS = [
   { href: "#how", label: "How it works" },
@@ -40,7 +41,7 @@ export function Navbar() {
     >
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <Link href="/" className="flex items-center gap-2.5">
-          <VaultMark />
+          <RootMark className="text-accent" />
           <span className="text-base font-semibold tracking-tight">Root</span>
         </Link>
 
@@ -98,37 +99,5 @@ export function Navbar() {
         </div>
       )}
     </header>
-  );
-}
-
-export function VaultMark({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect
-        x="2.5"
-        y="5"
-        width="19"
-        height="14"
-        rx="3"
-        stroke="var(--color-accent)"
-        strokeWidth="1.6"
-      />
-      <circle cx="16.5" cy="12" r="2.6" stroke="var(--color-accent)" strokeWidth="1.6" />
-      {/* Inflows, matching the hero animation. */}
-      <path
-        d="M6 19v2.5M9.5 19v3.5M13 19v2.5"
-        stroke="var(--color-accent)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
-    </svg>
   );
 }

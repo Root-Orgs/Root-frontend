@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api";
 import { saveSession } from "@/lib/session";
 import { Button, Divider, Field, Notice } from "@/components/ui";
 import { AuthArt } from "@/components/AuthArt";
-import { VaultMark } from "@/components/landing/Navbar";
+import { RootMark } from "@/components/RootLogo";
 import {
   ChevronLeftIcon,
   EyeIcon,
@@ -67,7 +67,7 @@ export default function AuthPage() {
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-sm">
             <div className="mb-9 flex items-center justify-center gap-2.5">
-              <VaultMark />
+              <RootMark className="text-accent" />
               <span className="text-lg font-semibold tracking-tight">Root</span>
             </div>
 

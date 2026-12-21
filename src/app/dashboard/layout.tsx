@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { Button } from "@/components/ui";
-import { VaultMark } from "@/components/landing/Navbar";
+import { RootMark } from "@/components/RootLogo";
 
 /**
  * Shell for every dashboard page.
@@ -43,7 +43,7 @@ export default function DashboardLayout({
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
           <Link href="/" className="flex items-center gap-2.5">
-            <VaultMark />
+            <RootMark className="text-accent" />
             <span className="text-base font-semibold tracking-tight">Root</span>
             <span className="ml-1 rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted">
               testnet
