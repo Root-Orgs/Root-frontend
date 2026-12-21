@@ -42,7 +42,7 @@ export function HowItWorks() {
   ];
 
   return (
-    <section id="how" className="border-t border-line py-24">
+    <section id="how" className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
       <div className="mx-auto max-w-6xl px-6">
         <Heading
           eyebrow="How it works"
@@ -117,7 +117,7 @@ export function Features() {
   ];
 
   return (
-    <section id="features" className="border-t border-line py-24">
+    <section id="features" className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
       <div className="mx-auto max-w-6xl px-6">
         <Heading
           eyebrow="Features"
@@ -141,7 +141,7 @@ export function Features() {
 
 export function Developers() {
   return (
-    <section id="developers" className="border-t border-line py-24">
+    <section id="developers" className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
       <div className="mx-auto max-w-6xl px-6">
         <Heading
           eyebrow="Developers"
@@ -212,7 +212,7 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
 
 export function CallToAction() {
   return (
-    <section className="border-t border-line py-24">
+    <section className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
       <div className="mx-auto max-w-3xl px-6 text-center">
         <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
           Deploy a vault in under a minute
@@ -234,7 +234,7 @@ export function CallToAction() {
 
 export function Footer() {
   return (
-    <footer className="border-t border-line py-10">
+    <footer className="border-t border-line bg-bg/80 py-10 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
         <div className="flex items-center gap-2.5">
           <VaultMark />

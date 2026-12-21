@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/landing/Navbar";
 import { Hero } from "@/components/landing/Hero";
+import { FixedBackdrop } from "@/components/landing/FixedBackdrop";
 import {
   CallToAction,
   Developers,
@@ -11,15 +12,18 @@ import {
 export default function Home() {
   return (
     <>
+      <FixedBackdrop />
       <Navbar />
-      <main>
+      <main className="relative z-10">
         <Hero />
         <HowItWorks />
         <Features />
         <Developers />
         <CallToAction />
       </main>
-      <Footer />
+      <div className="relative z-10">
+        <Footer />
+      </div>
     </>
   );
 }

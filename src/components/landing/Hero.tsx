@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { InflowBackground } from "./InflowBackground";
+import { VAULT_ANCHOR_ID } from "./FixedBackdrop";
 
 /**
  * The vault sits at the animation's convergence point, so the streams
@@ -9,22 +9,17 @@ import { InflowBackground } from "./InflowBackground";
  */
 export function Hero() {
   return (
-    <section className="relative isolate overflow-hidden">
-      <InflowBackground />
-
-      {/* Fades the fan into the page at the very bottom only — a full-height
-          scrim would erase the streams exactly where they are widest. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
+    <section className="relative">
 
       <div className="relative mx-auto max-w-6xl px-6 pt-44 pb-28 sm:pt-52">
-        <div className="flex justify-center">
+        <div id={VAULT_ANCHOR_ID} className="flex justify-center">
           <VaultCard />
         </div>
 
         <div className="relative mx-auto mt-16 max-w-2xl text-center">
           {/* A local scrim keeps the headline legible without hiding the
               animation around it. */}
-          <div className="pointer-events-none absolute -inset-x-16 -inset-y-10 -z-10 bg-bg/75 blur-2xl" />
+          <div className="pointer-events-none absolute -inset-x-16 -inset-y-10 -z-10 bg-bg/60 blur-2xl" />
           <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-xs text-muted backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
             Built on CAP-84 · Stellar Protocol 30
