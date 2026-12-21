@@ -12,6 +12,7 @@ import {
   type Balances,
   type Customer,
   type Deposit,
+  type Reconciliation,
   type Vault,
   type Webhook,
 } from "@/lib/api";
@@ -49,18 +50,22 @@ export default function VaultPage() {
   const [balances, setBalances] = useState<Balances | null>(null);
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
+  const [recon, setRecon] = useState<Reconciliation | null>(null);
   const [deliveries, setDeliveries] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!session) return;
     try {
-      const [v, c, b, d, w] = await Promise.all([
+      const [v, c, b, d, w, r] = await Promise.all([
         api.vault(session.token, vaultId),
         api.customers(session.token, vaultId),
         api.balances(session.token, vaultId),
         api.deposits(session.token, vaultId, 50),
         api.webhooks(session.token, vaultId),
+        // Reconciliation reads the chain, so it may fail independently of the
+        // rest; a stale RPC must not blank the whole page.
+        api.reconciliation(session.token, vaultId).catch(() => null),
       ]);
       setVault(v);
       setCustomers(c);
@@ -68,6 +73,7 @@ export default function VaultPage() {
       setDeposits(d);
       setWebhooks(w.webhooks);
       setDeliveries(w.deliveries);
+      setRecon(r);
       setError(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load vault");
@@ -145,6 +151,7 @@ export default function VaultPage() {
           balances={balances}
           customers={customers.length}
           deposits={deposits}
+          recon={recon}
         />
       )}
       {tab === "Addresses" && (
@@ -177,11 +184,13 @@ function Overview({
   balances,
   customers,
   deposits,
+  recon,
 }: {
   vault: Vault | null;
   balances: Balances | null;
   customers: number;
   deposits: Deposit[];
+  recon: Reconciliation | null;
 }) {
   const unattributed = deposits.filter((d) => d.customer_id === null).length;
 
@@ -208,6 +217,30 @@ function Overview({
           }
         />
       </div>
+
+      {recon && (
+        <Card
+          title="Reconciliation"
+          subtitle="What Root credited, against what the contract actually holds."
+        >
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Figure label="Credited" value={formatAmount(recon.credited)} />
+            <Figure label="On chain" value={formatAmount(recon.on_chain)} />
+            <Figure
+              label="Drift"
+              value={formatAmount(recon.drift)}
+              tone={recon.in_sync ? "ok" : "warn"}
+            />
+          </div>
+          <p
+            className={`mt-4 text-xs leading-relaxed ${
+              recon.in_sync ? "text-muted" : "text-amber-400"
+            }`}
+          >
+            {recon.explanation}
+          </p>
+        </Card>
+      )}
 
       <Card title="Contract">
         <dl className="space-y-3 text-sm">
@@ -242,6 +275,26 @@ function Overview({
           </a>
         )}
       </Card>
+    </div>
+  );
+}
+
+function Figure({
+  label,
+  value,
+  tone = "plain",
+}: {
+  label: string;
+  value: string;
+  tone?: "plain" | "ok" | "warn";
+}) {
+  const colour =
+    tone === "ok" ? "text-accent" : tone === "warn" ? "text-amber-400" : "text-ink";
+
+  return (
+    <div>
+      <p className="text-xs text-muted">{label}</p>
+      <p className={`mt-1 font-mono text-lg font-semibold ${colour}`}>{value}</p>
     </div>
   );
 }

@@ -61,6 +61,17 @@ export interface Balances {
   customers: BalanceRow[];
 }
 
+export interface Reconciliation {
+  asset: string;
+  token: string;
+  contract_address: string;
+  credited: string;
+  on_chain: string;
+  drift: string;
+  in_sync: boolean;
+  explanation: string;
+}
+
 export interface ApiKey {
   id: string;
   merchant_id: string;
@@ -182,6 +193,12 @@ export const api = {
     request<Deposit[]>(`/v1/vaults/${vaultId}/deposits?limit=${limit}`, {
       token,
     }),
+
+  reconciliation: (token: string, vaultId: string, asset = "native") =>
+    request<Reconciliation>(
+      `/v1/vaults/${vaultId}/reconciliation?asset=${asset}`,
+      { token },
+    ),
 
   webhooks: (token: string, vaultId: string) =>
     request<{ webhooks: Webhook[]; deliveries: Record<string, number> }>(
