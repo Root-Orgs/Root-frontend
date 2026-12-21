@@ -15,7 +15,10 @@ import { Button, Card, Copyable, Empty, Field, Notice } from "./ui";
 export function ApiKeys({ token, vaults }: { token: string; vaults: Vault[] }) {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [name, setName] = useState("");
-  const [scope, setScope] = useState<"read" | "write">("write");
+  // Least privilege by default. A credential form that defaults to the most
+  // powerful option hands out write keys to anyone who accepts the defaults,
+  // and the mistake is invisible until something is abused.
+  const [scope, setScope] = useState<"read" | "write">("read");
   const [vaultId, setVaultId] = useState("");
   const [secret, setSecret] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,8 +106,8 @@ export function ApiKeys({ token, vaults }: { token: string; vaults: Vault[] }) {
               onChange={(e) => setScope(e.target.value as "read" | "write")}
               className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm outline-none focus:border-accent"
             >
-              <option value="write">write — issue addresses</option>
               <option value="read">read — reporting only</option>
+              <option value="write">write — can issue addresses</option>
             </select>
           </label>
 
@@ -127,10 +130,17 @@ export function ApiKeys({ token, vaults }: { token: string; vaults: Vault[] }) {
           </label>
         </div>
 
+        {scope === "write" && (
+          <p className="text-xs text-amber-400">
+            A write key can issue deposit addresses and register webhooks.
+            Use read for anything that only reports.
+          </p>
+        )}
+
         {error && <Notice>{error}</Notice>}
 
         <Button type="submit" disabled={busy}>
-          {busy ? "Creating…" : "Create key"}
+          {busy ? "Creating…" : `Create ${scope} key`}
         </Button>
       </form>
 
