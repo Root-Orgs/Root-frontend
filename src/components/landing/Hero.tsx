@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { VAULT_ANCHOR_ID } from "./FixedBackdrop";
+import { HeroDecor } from "./HeroDecor";
 
 /**
  * The vault sits at the animation's convergence point, so the streams
@@ -9,7 +10,8 @@ import { VAULT_ANCHOR_ID } from "./FixedBackdrop";
  */
 export function Hero() {
   return (
-    <section className="relative">
+    <section className="relative overflow-hidden">
+      <HeroDecor />
 
       <div className="relative mx-auto max-w-6xl px-6 pt-44 pb-28 sm:pt-52">
         <div id={VAULT_ANCHOR_ID} className="flex justify-center">
