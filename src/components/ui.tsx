@@ -34,19 +34,23 @@ export function Card({
 export function Button({
   children,
   variant = "primary",
+  className = "",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ghost";
 }) {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
   const styles =
     variant === "primary"
       ? "bg-accent text-[#06120a] hover:brightness-110"
       : "border border-line text-ink hover:bg-surface-2";
 
+  // `className` is merged, not spread through. Spreading it with the rest of
+  // the props let a caller's className replace every style this component
+  // sets — which silently rendered an unstyled button.
   return (
-    <button className={`${base} ${styles}`} {...props}>
+    <button className={`${base} ${styles} ${className}`} {...props}>
       {children}
     </button>
   );
@@ -55,22 +59,54 @@ export function Button({
 export function Field({
   label,
   hint,
+  icon,
+  trailing,
+  action,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: string;
+  icon?: React.ReactNode;
+  trailing?: React.ReactNode;
+  action?: React.ReactNode;
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-muted">
-        {label}
+      <span className="mb-1.5 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted">{label}</span>
+        {action}
       </span>
-      <input
-        className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm outline-none placeholder:text-faint focus:border-accent"
-        {...props}
-      />
+
+      <span className="flex items-stretch overflow-hidden rounded-lg border border-line bg-surface-2 transition focus-within:border-accent">
+        {icon && (
+          <span className="flex w-10 shrink-0 items-center justify-center border-r border-line text-faint">
+            {icon}
+          </span>
+        )}
+        <input
+          className="w-full bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-faint"
+          {...props}
+        />
+        {trailing && (
+          <span className="flex shrink-0 items-center pr-2">{trailing}</span>
+        )}
+      </span>
+
       {hint && <span className="mt-1 block text-xs text-faint">{hint}</span>}
     </label>
+  );
+}
+
+/** Horizontal rule with a word in the middle. */
+export function Divider({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="h-px flex-1 bg-line" />
+      <span className="text-[10px] font-semibold tracking-widest text-faint">
+        {children}
+      </span>
+      <span className="h-px flex-1 bg-line" />
+    </div>
   );
 }
 

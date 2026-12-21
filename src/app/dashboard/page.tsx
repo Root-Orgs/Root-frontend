@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { Button, Card, Copyable, Empty } from "@/components/ui";
 import { DeployVault } from "@/components/DeployVault";
 import { ApiKeys } from "@/components/ApiKeys";
+import { VaultMark } from "@/components/landing/Navbar";
 
 export default function DashboardPage() {
   const { session, loading, signOut } = useSession();
@@ -49,16 +50,26 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
-      <header className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Root</h1>
-          <p className="text-xs text-muted">{session.email}</p>
+    <>
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-3.5">
+          <Link href="/" className="flex items-center gap-2.5">
+            <VaultMark />
+            <span className="text-base font-semibold tracking-tight">Root</span>
+          </Link>
+
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-muted sm:block">
+              {session.email}
+            </span>
+            <Button variant="ghost" onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
         </div>
-        <Button variant="ghost" onClick={signOut}>
-          Sign out
-        </Button>
       </header>
+
+      <main className="mx-auto max-w-4xl px-6 py-10">
 
       <div className="space-y-6">
         <Card
@@ -104,5 +115,6 @@ export default function DashboardPage() {
         <ApiKeys token={session.token} vaults={vaults} />
       </div>
     </main>
+    </>
   );
 }
