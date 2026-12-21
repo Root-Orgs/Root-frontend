@@ -4,14 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError, type Vault } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { Button, Card, Copyable, Empty, Field, Notice } from "@/components/ui";
+import { Button, Card, Copyable, Empty } from "@/components/ui";
+import { DeployVault } from "@/components/DeployVault";
 
 export default function DashboardPage() {
   const { session, loading, signOut } = useSession();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ address: "", label: "", ledger: "" });
 
   const refresh = useCallback(async () => {
     if (!session) return;
@@ -39,29 +38,6 @@ export default function DashboardPage() {
       cancelled = true;
     };
   }, [refresh]);
-
-  async function createVault(event: React.FormEvent) {
-    event.preventDefault();
-    if (!session) return;
-
-    setBusy(true);
-    setError(null);
-    try {
-      await api.createVault(session.token, {
-        contract_address: form.address.trim(),
-        label: form.label.trim() || undefined,
-        start_ledger: Number(form.ledger),
-      });
-      setForm({ address: "", label: "", ledger: "" });
-      await refresh();
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to register vault",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
 
   if (loading || !session) {
     return (
@@ -122,44 +98,7 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <Card
-          title="Register a vault"
-          subtitle="Deploy the Root vault contract, then point Root at it."
-        >
-          <form onSubmit={createVault} className="space-y-4">
-            <Field
-              label="Contract address"
-              required
-              placeholder="C…"
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Label"
-                placeholder="acme"
-                value={form.label}
-                onChange={(e) => setForm({ ...form, label: e.target.value })}
-              />
-              <Field
-                label="Start ledger"
-                type="number"
-                required
-                min={0}
-                placeholder="6279515"
-                hint="The ledger the contract was deployed in."
-                value={form.ledger}
-                onChange={(e) => setForm({ ...form, ledger: e.target.value })}
-              />
-            </div>
-
-            {error && <Notice>{error}</Notice>}
-
-            <Button type="submit" disabled={busy}>
-              {busy ? "Registering…" : "Register vault"}
-            </Button>
-          </form>
-        </Card>
+        <DeployVault token={session.token} onCreated={refresh} />
       </div>
     </main>
   );

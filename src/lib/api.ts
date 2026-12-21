@@ -139,6 +139,15 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
+  deployVault: (
+    token: string,
+    body: { admin_address: string; label?: string },
+  ) =>
+    request<Vault & { tx_hash: string; admin_address: string }>(
+      "/v1/vaults/deploy",
+      { method: "POST", token, body: JSON.stringify(body) },
+    ),
+
   vault: (token: string, id: string) =>
     request<Vault>(`/v1/vaults/${id}`, { token }),
 
