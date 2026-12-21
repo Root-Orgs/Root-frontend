@@ -61,6 +61,18 @@ export interface Balances {
   customers: BalanceRow[];
 }
 
+export interface ApiKey {
+  id: string;
+  merchant_id: string;
+  key_prefix: string;
+  name: string | null;
+  vault_id: string | null;
+  scope: "read" | "write";
+  last_used_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
 export interface Webhook {
   id: string;
   vault_id: string;
@@ -176,6 +188,21 @@ export const api = {
       `/v1/vaults/${vaultId}/webhooks`,
       { token },
     ),
+
+  apiKeys: (token: string) => request<ApiKey[]>("/v1/api-keys", { token }),
+
+  createApiKey: (
+    token: string,
+    body: { name?: string; vault_id?: string; scope?: "read" | "write" },
+  ) =>
+    request<ApiKey & { secret: string }>("/v1/api-keys", {
+      method: "POST",
+      token,
+      body: JSON.stringify(body),
+    }),
+
+  revokeApiKey: (token: string, keyId: string) =>
+    request<void>(`/v1/api-keys/${keyId}`, { method: "DELETE", token }),
 
   createWebhook: (token: string, vaultId: string, url: string) =>
     request<Webhook & { secret: string }>(`/v1/vaults/${vaultId}/webhooks`, {

@@ -6,6 +6,7 @@ import { api, ApiError, type Vault } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Button, Card, Copyable, Empty } from "@/components/ui";
 import { DeployVault } from "@/components/DeployVault";
+import { ApiKeys } from "@/components/ApiKeys";
 
 export default function DashboardPage() {
   const { session, loading, signOut } = useSession();
@@ -99,6 +100,8 @@ export default function DashboardPage() {
         </Card>
 
         <DeployVault token={session.token} onCreated={refresh} />
+
+        <ApiKeys token={session.token} vaults={vaults} />
       </div>
     </main>
   );
