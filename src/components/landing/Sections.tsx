@@ -42,7 +42,7 @@ export function HowItWorks() {
   ];
 
   return (
-    <section id="how" className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
+    <section id="how" className="py-24">
       <div className="mx-auto max-w-6xl px-6">
         <Heading
           eyebrow="How it works"
@@ -50,9 +50,9 @@ export function HowItWorks() {
           lead="The old way is one account per customer — a reserve each, a creation transaction each, and a sweep to collect it all. The other old way is a shared address plus a memo, which breaks the moment a sender forgets it."
         />
 
-        <ol className="mt-14 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-14 grid gap-px overflow-hidden rounded-xl border border-line bg-line/60 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step) => (
-            <li key={step.n} className="bg-surface p-6">
+            <li key={step.n} className="bg-surface/75 p-6 backdrop-blur-md">
               <span className="font-mono text-xs text-accent">{step.n}</span>
               <h3 className="mt-3 text-sm font-semibold">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -62,7 +62,7 @@ export function HowItWorks() {
           ))}
         </ol>
 
-        <div className="mt-10 overflow-x-auto rounded-xl border border-line bg-surface p-6">
+        <div className="mt-10 overflow-x-auto rounded-xl border border-line bg-surface/75 p-6 backdrop-blur-md">
           <p className="mb-4 text-xs text-muted">
             Every address below belongs to the same contract. Dimmed is the
             shared contract id; highlighted is the customer.
@@ -117,16 +117,16 @@ export function Features() {
   ];
 
   return (
-    <section id="features" className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
+    <section id="features" className="py-24">
       <div className="mx-auto max-w-6xl px-6">
         <Heading
           eyebrow="Features"
           title="Built like it handles real money"
         />
 
-        <div className="mt-14 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid gap-px overflow-hidden rounded-xl border border-line bg-line/60 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
-            <div key={feature.title} className="bg-surface p-6">
+            <div key={feature.title} className="bg-surface/75 p-6 backdrop-blur-md">
               <h3 className="text-sm font-semibold">{feature.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 {feature.body}
@@ -141,7 +141,7 @@ export function Features() {
 
 export function Developers() {
   return (
-    <section id="developers" className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
+    <section id="developers" className="py-24">
       <div className="mx-auto max-w-6xl px-6">
         <Heading
           eyebrow="Developers"
@@ -199,7 +199,7 @@ Root-Signature: t=1797369868,v1=9f86d081…
 
 function CodeBlock({ label, code }: { label: string; code: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface/75 backdrop-blur-md">
       <div className="border-b border-line px-4 py-2.5">
         <span className="text-xs font-medium text-muted">{label}</span>
       </div>
@@ -212,7 +212,7 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
 
 export function CallToAction() {
   return (
-    <section className="border-t border-line bg-bg/80 py-24 backdrop-blur-xl">
+    <section className="py-24">
       <div className="mx-auto max-w-3xl px-6 text-center">
         <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
           Deploy a vault in under a minute
@@ -234,7 +234,7 @@ export function CallToAction() {
 
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-bg/80 py-10 backdrop-blur-xl">
+    <footer className="py-10">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
         <div className="flex items-center gap-2.5">
           <VaultMark />

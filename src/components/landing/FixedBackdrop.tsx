@@ -17,8 +17,16 @@ import { useEffect, useRef } from "react";
 /** Element whose centre the streams converge on. */
 export const VAULT_ANCHOR_ID = "root-vault-anchor";
 
-/** Scroll distance over which the backdrop fades out, in px. */
+/** Scroll distance over which the backdrop settles back, in px. */
 const FADE_OVER = 620;
+
+/** How far it dims. It stays clearly visible the whole way down the page —
+ *  the content above it is transparent, so this is the page's background,
+ *  not just the hero's. */
+const MIN_OPACITY = 0.62;
+
+/** Enough blur to keep body copy readable over it, not enough to erase it. */
+const MAX_BLUR_PX = 2.5;
 
 const STREAM_COUNT = 30;
 const PARTICLES_PER_STREAM = 7;
@@ -186,11 +194,11 @@ export function FixedBackdrop() {
       scrollQueued = false;
       const progress = Math.min(1, window.scrollY / FADE_OVER);
 
-      wrap.style.opacity = String(1 - progress * 0.82);
-      wrap.style.filter = `blur(${(progress * 7).toFixed(2)}px)`;
+      wrap.style.opacity = String(1 - progress * (1 - MIN_OPACITY));
+      wrap.style.filter = `blur(${(progress * MAX_BLUR_PX).toFixed(2)}px)`;
       // A touch of drift, so the backdrop feels behind the page rather than
       // painted onto it.
-      wrap.style.transform = `translate3d(0, ${(progress * -34).toFixed(1)}px, 0)`;
+      wrap.style.transform = `translate3d(0, ${(progress * -18).toFixed(1)}px, 0)`;
     };
 
     const onScroll = () => {

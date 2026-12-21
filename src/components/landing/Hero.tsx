@@ -53,14 +53,14 @@ export function Hero() {
           </div>
         </div>
 
-        <dl className="mx-auto mt-20 grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+        <dl className="mx-auto mt-20 grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line/60 sm:grid-cols-4">
           {[
             ["1", "on-chain account"],
             ["0", "XLM reserve per customer"],
             ["0", "sweep transactions"],
             ["2⁶⁴", "addresses per contract"],
           ].map(([value, label]) => (
-            <div key={label} className="bg-surface px-4 py-5 text-center">
+            <div key={label} className="bg-surface/75 px-4 py-5 text-center backdrop-blur-md">
               <dt className="font-mono text-2xl font-semibold text-accent">
                 {value}
               </dt>
