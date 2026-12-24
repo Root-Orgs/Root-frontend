@@ -15,6 +15,7 @@ import {
   type Reconciliation,
   type Vault,
   type Webhook,
+  type WithdrawalRow,
 } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import {
@@ -27,6 +28,7 @@ import {
   Notice,
 } from "@/components/ui";
 import { PageHeading } from "@/components/PageHeading";
+import { WithdrawForm } from "@/components/WithdrawForm";
 
 const REFRESH_MS = 5000;
 
@@ -44,20 +46,44 @@ export default function VaultPage() {
   const params = useParams<{ id: string }>();
   const vaultId = params.id;
 
+  // Tab lives in the URL fragment so a view can be linked, reloaded and
+  // navigated back to rather than resetting to Overview every time.
   const [tab, setTab] = useState<Tab>("Overview");
+
+  useEffect(() => {
+    const fromHash = () => {
+      const name = decodeURIComponent(window.location.hash.replace("#", ""));
+      const match = TABS.find((t) => t.toLowerCase() === name.toLowerCase());
+      if (match) setTab(match);
+    };
+
+    const frame = requestAnimationFrame(fromHash);
+    window.addEventListener("hashchange", fromHash);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", fromHash);
+    };
+  }, []);
+
+  const selectTab = useCallback((name: Tab) => {
+    setTab(name);
+    window.history.replaceState(null, "", `#${name.toLowerCase()}`);
+  }, []);
   const [vault, setVault] = useState<Vault | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [recon, setRecon] = useState<Reconciliation | null>(null);
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRow[]>([]);
   const [deliveries, setDeliveries] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!session) return;
     try {
-      const [v, c, b, d, w, r] = await Promise.all([
+      const [v, c, b, d, w, r, wd] = await Promise.all([
         api.vault(session.token, vaultId),
         api.customers(session.token, vaultId),
         api.balances(session.token, vaultId),
@@ -66,6 +92,7 @@ export default function VaultPage() {
         // Reconciliation reads the chain, so it may fail independently of the
         // rest; a stale RPC must not blank the whole page.
         api.reconciliation(session.token, vaultId).catch(() => null),
+        api.withdrawals(session.token, vaultId).catch(() => []),
       ]);
       setVault(v);
       setCustomers(c);
@@ -74,6 +101,7 @@ export default function VaultPage() {
       setWebhooks(w.webhooks);
       setDeliveries(w.deliveries);
       setRecon(r);
+      setWithdrawals(wd);
       setError(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load vault");
@@ -98,6 +126,16 @@ export default function VaultPage() {
     () => commonPrefixLength(customers.map((c) => c.deposit_address)),
     [customers],
   );
+
+  // How many deposits each customer has made, for the address table.
+  const depositsByCustomer = useMemo(() => {
+    const counts = new Map<string, number>();
+    deposits.forEach((d) => {
+      if (!d.customer_id) return;
+      counts.set(d.customer_id, (counts.get(d.customer_id) ?? 0) + 1);
+    });
+    return counts;
+  }, [deposits]);
 
   const balanceByCustomer = useMemo(() => {
     const map = new Map<string, string>();
@@ -133,7 +171,7 @@ export default function VaultPage() {
           <button
             key={name}
             type="button"
-            onClick={() => setTab(name)}
+            onClick={() => selectTab(name)}
             className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm transition ${
               tab === name
                 ? "border-accent font-medium text-ink"
@@ -160,11 +198,16 @@ export default function VaultPage() {
           customers={customers}
           sharedPrefix={sharedPrefix}
           balanceByCustomer={balanceByCustomer}
+          depositsByCustomer={depositsByCustomer}
+          balances={balances}
+          recon={recon}
           onError={setError}
         />
       )}
       {tab === "Transactions" && <Transactions deposits={deposits} />}
-      {tab === "Withdraw" && <Withdraw vault={vault} balances={balances} />}
+      {tab === "Withdraw" && (
+        <Withdraw vault={vault} recon={recon} withdrawals={withdrawals} />
+      )}
       {tab === "Webhooks" && (
         <Webhooks
           {...shared}
@@ -223,12 +266,18 @@ function Overview({
           title="Reconciliation"
           subtitle="What Root credited, against what the contract actually holds."
         >
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Figure label="Credited" value={formatAmount(recon.credited)} />
-            <Figure label="On chain" value={formatAmount(recon.on_chain)} />
+          {/* Show the arithmetic. Deposited against on-chain alone looks
+              like a contradiction once anything has been withdrawn. */}
+          <div className="grid gap-4 sm:grid-cols-4">
+            <Figure label="Deposited" value={formatAmount(recon.credited)} />
             <Figure
-              label="Drift"
-              value={formatAmount(recon.drift)}
+              label="Withdrawn"
+              value={`−${formatAmount(recon.withdrawn)}`}
+            />
+            <Figure label="Expected" value={formatAmount(recon.expected)} />
+            <Figure
+              label="On chain"
+              value={formatAmount(recon.on_chain)}
               tone={recon.in_sync ? "ok" : "warn"}
             />
           </div>
@@ -237,7 +286,9 @@ function Overview({
               recon.in_sync ? "text-muted" : "text-amber-400"
             }`}
           >
-            {recon.explanation}
+            {recon.in_sync
+              ? recon.explanation
+              : `Drift ${formatAmount(recon.drift)}. ${recon.explanation}`}
           </p>
         </Card>
       )}
@@ -326,6 +377,9 @@ function Addresses({
   customers,
   sharedPrefix,
   balanceByCustomer,
+  depositsByCustomer,
+  balances,
+  recon,
   onError,
 }: {
   session: { token: string };
@@ -334,6 +388,9 @@ function Addresses({
   customers: Customer[];
   sharedPrefix: number;
   balanceByCustomer: Map<string, string>;
+  depositsByCustomer: Map<string, number>;
+  balances: Balances | null;
+  recon: Reconciliation | null;
   onError: (message: string) => void;
 }) {
   const [reference, setReference] = useState("");
@@ -353,62 +410,146 @@ function Addresses({
     }
   }
 
-  return (
-    <Card
-      title="Deposit addresses"
-      subtitle={
-        sharedPrefix > 0
-          ? "Dimmed is the shared contract id; highlighted is the customer's mux id."
-          : "Each customer gets a W… address derived from this one contract."
-      }
-    >
-      <form onSubmit={add} className="mb-5 flex flex-wrap items-end gap-3">
-        <div className="min-w-48 flex-1">
-          <Field
-            label="New customer reference"
-            placeholder="alice"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-          />
-        </div>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Issuing…" : "Issue address"}
-        </Button>
-      </form>
+  const received = customers.reduce(
+    (sum, c) => sum + BigInt(balanceByCustomer.get(c.id) ?? "0"),
+    0n,
+  );
 
-      {customers.length === 0 ? (
-        <Empty>No customers yet.</Empty>
-      ) : (
-        <ul className="divide-y divide-line">
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Stat
+          label="Addresses issued"
+          value={customers.length.toLocaleString()}
+          hint="one contract behind all of them"
+        />
+        <Stat
+          label="Received by customers"
+          value={formatAmount(received.toString())}
+          hint="sum of the table below"
+        />
+        <Stat
+          label="Contract holds"
+          value={recon ? formatAmount(recon.on_chain) : "—"}
+          hint="read live from the chain"
+        />
+      </div>
+
+      <Card
+        title="Deposit addresses"
+        subtitle={
+          sharedPrefix > 0
+            ? "Dimmed is the shared contract id; highlighted is the customer's mux id."
+            : "Each customer gets a W… address derived from this one contract."
+        }
+      >
+        <form onSubmit={add} className="mb-5 flex flex-wrap items-end gap-3">
+          <div className="min-w-48 flex-1">
+            <Field
+              label="New customer reference"
+              placeholder="alice"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </div>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Issuing…" : "Issue address"}
+          </Button>
+        </form>
+
+        {customers.length === 0 ? (
+          <Empty>No customers yet.</Empty>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-faint">
+                <tr className="border-b border-line">
+                  <th className="pb-2 font-medium">Customer</th>
+                  <th className="pb-2 font-medium">Mux</th>
+                  <th className="pb-2 font-medium">Deposit address</th>
+                  <th className="pb-2 text-right font-medium">Deposits</th>
+                  <th className="pb-2 pr-1 text-right font-medium">Received</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {customers.map((customer) => {
+                  const amount = balanceByCustomer.get(customer.id) ?? "0";
+                  const count = depositsByCustomer.get(customer.id) ?? 0;
+
+                  return (
+                    <tr key={customer.id}>
+                      <td className="py-2.5 pr-3 font-medium">
+                        {customer.reference ?? `customer ${customer.mux_id}`}
+                      </td>
+                      <td className="py-2.5 pr-3 font-mono text-muted">
+                        {customer.mux_id}
+                      </td>
+                      <td className="max-w-md py-2.5 pr-3">
+                        <Copyable value={customer.deposit_address}>
+                          <MuxedAddress
+                            address={customer.deposit_address}
+                            sharedPrefix={sharedPrefix}
+                          />
+                        </Copyable>
+                      </td>
+                      <td className="py-2.5 text-right font-mono text-muted">
+                        {count}
+                      </td>
+                      <td
+                        className={`py-2.5 pr-1 text-right font-mono ${
+                          amount === "0" ? "text-faint" : "text-ink"
+                        }`}
+                      >
+                        {formatAmount(amount)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-line">
+                  <td className="pt-2.5 text-muted" colSpan={3}>
+                    Total received
+                  </td>
+                  <td className="pt-2.5 text-right font-mono text-muted">
+                    {balances ? "" : ""}
+                  </td>
+                  <td className="pt-2.5 pr-1 text-right font-mono font-semibold">
+                    {formatAmount(received.toString())}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title="QR codes" subtitle="Hand these to customers directly.">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {customers.map((customer) => (
-            <li key={customer.id} className="flex gap-4 py-4">
+            <li
+              key={customer.id}
+              className="flex items-center gap-3 rounded-lg border border-line p-3"
+            >
               <div className="shrink-0 rounded-lg bg-white p-1.5">
-                <QRCodeSVG value={customer.deposit_address} size={64} />
+                <QRCodeSVG value={customer.deposit_address} size={56} />
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-medium">
-                    {customer.reference ?? `customer ${customer.mux_id}`}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs text-muted">
-                    {formatAmount(balanceByCustomer.get(customer.id) ?? "0")}
-                  </span>
-                </div>
-                <Copyable value={customer.deposit_address} className="mt-1 block">
-                  <MuxedAddress
-                    address={customer.deposit_address}
-                    sharedPrefix={sharedPrefix}
-                  />
-                </Copyable>
-                <span className="mt-1 block text-[10px] uppercase tracking-wide text-faint">
-                  mux id {customer.mux_id}
-                </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">
+                  {customer.reference ?? `customer ${customer.mux_id}`}
+                </p>
+                <p className="mt-0.5 font-mono text-[11px] text-faint">
+                  mux {customer.mux_id}
+                </p>
+                <p className="mt-0.5 font-mono text-xs">
+                  {formatAmount(balanceByCustomer.get(customer.id) ?? "0")}
+                </p>
               </div>
             </li>
           ))}
         </ul>
-      )}
-    </Card>
+      </Card>
+    </div>
   );
 }
 
@@ -484,97 +625,61 @@ function Transactions({ deposits }: { deposits: Deposit[] }) {
 
 function Withdraw({
   vault,
-  balances,
+  recon,
+  withdrawals,
 }: {
   vault: Vault | null;
-  balances: Balances | null;
+  recon: Reconciliation | null;
+  withdrawals: WithdrawalRow[];
 }) {
-  const [to, setTo] = useState("");
-  const [amount, setAmount] = useState("");
-
-  const stroops =
-    amount && /^\d+(\.\d{1,7})?$/.test(amount)
-      ? (() => {
-          const [whole, fraction = ""] = amount.split(".");
-          return `${whole}${fraction.padEnd(7, "0")}`.replace(/^0+(?=\d)/, "");
-        })()
-      : null;
-
-  const command =
-    vault && to && stroops
-      ? `stellar contract invoke \\
-  --id ${vault.contract_address} \\
-  --source YOUR_ADMIN_KEY \\
-  --network testnet \\
-  --send=yes \\
-  -- withdraw \\
-  --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC \\
-  --to ${to} \\
-  --amount ${stroops}`
-      : null;
-
   return (
     <div className="space-y-6">
-      <Card title="Withdraw funds">
-        <Notice kind="info">
-          Root cannot move your money, by design. The vault&apos;s admin is
-          <strong className="text-ink"> your </strong> address, and{" "}
-          <code className="font-mono text-accent">withdraw</code> requires that
-          key&apos;s signature — which Root does not hold. Build the call here
-          and sign it yourself.
-        </Notice>
+      <WithdrawForm vault={vault} recon={recon} />
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Destination"
-            placeholder="G… or W…"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            hint="A muxed destination is accepted."
-          />
-          <Field
-            label="Amount"
-            placeholder="4.2"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            hint={
-              balances
-                ? `Credited: ${formatAmount(balances.vault_total)}`
-                : undefined
-            }
-          />
-        </div>
-
-        {command ? (
-          <div className="mt-5">
-            <p className="mb-2 text-xs text-muted">
-              Run this with your admin key:
-            </p>
-            <pre className="overflow-x-auto rounded-lg border border-line bg-surface-2 p-4 text-[11px] leading-relaxed">
-              <code className="font-mono text-ink">{command}</code>
-            </pre>
-            <div className="mt-2">
-              <Copyable value={command}>
-                <span className="text-xs text-accent">Copy command</span>
-              </Copyable>
-            </div>
-          </div>
+      <Card title="Withdrawal history" subtitle="Read from the chain, not from this form.">
+        {withdrawals.length === 0 ? (
+          <Empty>Nothing withdrawn yet.</Empty>
         ) : (
-          <p className="mt-5 text-xs text-faint">
-            Enter a destination and amount to generate the call.
-          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-faint">
+                <tr className="border-b border-line">
+                  <th className="pb-2 font-medium">When</th>
+                  <th className="pb-2 font-medium">Ledger</th>
+                  <th className="pb-2 font-medium">To</th>
+                  <th className="pb-2 text-right font-medium">Amount</th>
+                  <th className="pb-2 pl-4 font-medium">Tx</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {withdrawals.map((w) => (
+                  <tr key={w.id}>
+                    <td className="py-2 text-muted">
+                      {new Date(w.closed_at).toLocaleString()}
+                    </td>
+                    <td className="py-2 font-mono text-muted">{w.ledger}</td>
+                    <td className="py-2 font-mono text-muted">
+                      {w.to_address.slice(0, 10)}…
+                    </td>
+                    <td className="py-2 text-right font-mono">
+                      −{formatAmount(w.amount)}
+                    </td>
+                    <td className="py-2 pl-4">
+                      <a
+                        href={`https://stellar.expert/explorer/testnet/tx/${w.tx_hash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-faint hover:text-accent"
+                      >
+                        {w.tx_hash.slice(0, 10)}…
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
-
-      <Card title="Not yet built">
-        <p className="text-sm leading-relaxed text-muted">
-          There is no payout API. Withdrawals happen by invoking the contract
-          directly, which means Root&apos;s ledger does{" "}
-          <strong className="text-ink">not</strong> decrement when you withdraw
-          — the credited totals above count deposits only. Until a payout path
-          and a reconciliation job exist, treat these figures as
-          deposits-received rather than a live balance.
-        </p>
       </Card>
     </div>
   );

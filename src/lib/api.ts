@@ -58,7 +58,22 @@ export interface BalanceRow {
 export interface Balances {
   asset: string;
   vault_total: string;
+  withdrawn: string;
+  vault_balance: string;
   customers: BalanceRow[];
+}
+
+export interface WithdrawalRow {
+  id: string;
+  vault_id: string;
+  event_cursor: string;
+  tx_hash: string;
+  ledger: number;
+  closed_at: string;
+  token: string;
+  asset: string;
+  amount: string;
+  to_address: string;
 }
 
 export interface Reconciliation {
@@ -66,6 +81,8 @@ export interface Reconciliation {
   token: string;
   contract_address: string;
   credited: string;
+  withdrawn: string;
+  expected: string;
   on_chain: string;
   drift: string;
   in_sync: boolean;
@@ -193,6 +210,12 @@ export const api = {
     request<Deposit[]>(`/v1/vaults/${vaultId}/deposits?limit=${limit}`, {
       token,
     }),
+
+  withdrawals: (token: string, vaultId: string, limit = 50) =>
+    request<WithdrawalRow[]>(
+      `/v1/vaults/${vaultId}/withdrawals?limit=${limit}`,
+      { token },
+    ),
 
   reconciliation: (token: string, vaultId: string, asset = "native") =>
     request<Reconciliation>(
